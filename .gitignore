@@ -1,0 +1,14 @@
+# Dependencies & build outputs
+node_modules/
+.next/
+.vercel/
+contracts/leash-vault/target/
+
+# Local secrets (never commit private keys)
+.env
+.env.local
+web/.env
+web/.env.local
+
+# OS
+.DS_Store
