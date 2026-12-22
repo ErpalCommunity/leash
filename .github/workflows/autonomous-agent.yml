@@ -1,0 +1,16 @@
+name: Autonomous x402 Stellar Agent
+
+on:
+  schedule:
+    # Runs every 2 hours to accumulate verifiable on-chain x402 payments and policy blocks on Stellar Testnet
+    - cron: "0 */2 * * *"
+  workflow_dispatch:
+
+jobs:
+  run-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger autonomous x402 agent call on Stellar Testnet
+        run: |
+          curl -fsS "https://leash-stellar.vercel.app/api/cron/agent" | head -c 500
+          echo ""

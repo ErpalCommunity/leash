@@ -12,6 +12,7 @@ Built from scratch for **Stellar Hacks: Full Orbit** (Dec 2026), combining two 2
 
 Everything below is live and verifiable on Stellar Testnet (`Test SDF Network ; September 2015`):
 
+- **Live Web App & Console:** [https://leash-stellar.vercel.app](https://leash-stellar.vercel.app) ([Console](https://leash-stellar.vercel.app/app))
 - **Soroban Contract (`LeashVault`):** [`CBAO5DS6RC7GCT5BMU5NJKHGGUWT5JRQART7XW5KMFA7ZPYQ2DYOXL6S`](https://stellar.expert/explorer/testnet/contract/CBAO5DS6RC7GCT5BMU5NJKHGGUWT5JRQART7XW5KMFA7ZPYQ2DYOXL6S)
 - **Contract Deploy Tx:** [`dc4ebceb...023d345`](https://stellar.expert/explorer/testnet/tx/dc4ebceb18a173e36c11fe3fc9b174dd646083c032e982f6745f750af023d345)
 - **Policy #1 Creation & 50 XLM Funding Tx:** [`df7f7a4d...ae6bd4f`](https://stellar.expert/explorer/testnet/tx/df7f7a4db4ab0c0e3b9a2e133b99b9d504b5185785bbe3d5f93c1a404ae6bd4f)
