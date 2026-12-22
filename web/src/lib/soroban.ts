@@ -187,7 +187,7 @@ async function submitSignedContractCall(
     throw new Error("NEXT_PUBLIC_LEASH_CONTRACT_ID is not configured");
   }
   const server = getRpcServer();
-  const keypair = Keypair.fromSecret(signerSecret);
+  const keypair = Keypair.fromSecret(signerSecret.trim());
   const account = await server.getAccount(keypair.publicKey());
   const contract = new Contract(LEASH_CONTRACT_ID);
 

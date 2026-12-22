@@ -10,6 +10,7 @@ import { rememberTxHash } from "@/lib/tx-store";
 import { createRequestHash } from "@/lib/x402";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 type Scenario = "market-quote" | "risk-score" | "rogue-overcap" | "rogue-merchant";
 

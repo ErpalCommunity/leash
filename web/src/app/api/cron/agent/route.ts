@@ -9,6 +9,7 @@ import { rememberTxHash } from "@/lib/tx-store";
 import { createRequestHash } from "@/lib/x402";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function GET() {
   const agentSecret = process.env.LEASH_AGENT_SECRET;

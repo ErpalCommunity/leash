@@ -3,9 +3,9 @@
 import React, { useEffect, useRef } from "react";
 
 /**
- * Dual-layer atmospheric canvas:
- * 1) Subtle 35mm analog film grain texture (fixed overlay)
- * 2) Drifting warm gold/parchment micro-embers (mix-blend-mode: screen)
+ * Subtle modern dark tech atmosphere:
+ * - Soft drifting cool zinc / emerald micro-nodes
+ * - Ultra-subtle grain overlay
  */
 export function AtmosphereCanvas() {
   const sparkRef = useRef<HTMLCanvasElement>(null);
@@ -16,8 +16,8 @@ export function AtmosphereCanvas() {
     if (grain) {
       const ctx = grain.getContext("2d");
       if (ctx) {
-        const w = 180;
-        const h = 180;
+        const w = 160;
+        const h = 160;
         grain.width = w;
         grain.height = h;
         const img = ctx.createImageData(w, h);
@@ -26,7 +26,7 @@ export function AtmosphereCanvas() {
           img.data[i] = v;
           img.data[i + 1] = v;
           img.data[i + 2] = v;
-          img.data[i + 3] = 22;
+          img.data[i + 3] = 15;
         }
         ctx.putImageData(img, 0, 0);
       }
@@ -37,8 +37,7 @@ export function AtmosphereCanvas() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let raf = 0;
     let width = (canvas.width = window.innerWidth);
@@ -50,38 +49,42 @@ export function AtmosphereCanvas() {
     };
     window.addEventListener("resize", onResize);
 
-    const count = 34;
-    const particles = Array.from({ length: count }, () => ({
+    const particles = Array.from({ length: 28 }, (_, idx) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 0.7 + Math.random() * 1.6,
-      vx: (Math.random() - 0.5) * 0.18,
-      vy: -(0.18 + Math.random() * 0.42),
-      alpha: 0.12 + Math.random() * 0.45,
+      r: 0.7 + Math.random() * 1.4,
+      vx: (Math.random() - 0.5) * 0.16,
+      vy: -(0.14 + Math.random() * 0.32),
+      alpha: 0.1 + Math.random() * 0.32,
+      emerald: idx % 4 === 0,
       phase: Math.random() * Math.PI * 2,
     }));
 
     const draw = (t: number) => {
       ctx.clearRect(0, 0, width, height);
       for (const p of particles) {
-        p.x += p.vx + Math.sin(t * 0.0007 + p.phase) * 0.12;
+        p.x += p.vx + Math.sin(t * 0.0006 + p.phase) * 0.1;
         p.y += p.vy;
-        if (p.y < -12) {
-          p.y = height + 12;
+        if (p.y < -10) {
+          p.y = height + 10;
           p.x = Math.random() * width;
         }
-        if (p.x < -12) p.x = width + 12;
-        if (p.x > width + 12) p.x = -12;
+        if (p.x < -10) p.x = width + 10;
+        if (p.x > width + 10) p.x = -10;
 
-        const flicker = 0.65 + 0.35 * Math.sin(t * 0.002 + p.phase);
-        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
-        grad.addColorStop(0, `rgba(243, 219, 166, ${p.alpha * flicker})`);
-        grad.addColorStop(0.5, `rgba(210, 173, 102, ${p.alpha * 0.35 * flicker})`);
-        grad.addColorStop(1, "rgba(210, 173, 102, 0)");
+        const pulse = 0.7 + 0.3 * Math.sin(t * 0.0018 + p.phase);
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4.5);
+        if (p.emerald) {
+          grad.addColorStop(0, `rgba(52, 211, 153, ${p.alpha * pulse})`);
+          grad.addColorStop(1, "rgba(52, 211, 153, 0)");
+        } else {
+          grad.addColorStop(0, `rgba(244, 244, 245, ${p.alpha * pulse})`);
+          grad.addColorStop(1, "rgba(244, 244, 245, 0)");
+        }
 
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * 5, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.r * 4.5, 0, Math.PI * 2);
         ctx.fill();
       }
       raf = requestAnimationFrame(draw);
@@ -99,12 +102,12 @@ export function AtmosphereCanvas() {
       <canvas
         ref={sparkRef}
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-10 w-full h-full mix-blend-screen opacity-75"
+        className="pointer-events-none fixed inset-0 z-10 w-full h-full mix-blend-screen opacity-70"
       />
       <canvas
         ref={grainRef}
         aria-hidden="true"
-        className="pointer-events-none fixed -inset-1/2 z-[60] w-[200%] h-[200%] opacity-[0.11] mix-blend-overlay film-grain"
+        className="pointer-events-none fixed -inset-1/2 z-[60] w-[200%] h-[200%] opacity-[0.07] mix-blend-overlay film-grain"
         style={{ imageRendering: "pixelated" }}
       />
     </>

@@ -4,6 +4,7 @@ import { STELLAR_NETWORK_PASSPHRASE } from "@/lib/config";
 import { getRpcServer } from "@/lib/soroban";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {

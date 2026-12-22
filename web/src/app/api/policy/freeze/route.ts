@@ -3,6 +3,7 @@ import { DEMO_POLICY_ID } from "@/lib/config";
 import { submitOwnerFreeze } from "@/lib/soroban";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   const ownerSecret = process.env.LEASH_OWNER_SECRET;
