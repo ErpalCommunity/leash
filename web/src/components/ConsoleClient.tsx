@@ -666,7 +666,7 @@ export function ConsoleClient() {
                     <span>{copied ? "Copied" : "Copy"}</span>
                   </button>
                 </div>
-                <pre className="text-[11px] font-mono text-zinc-400 surface-elevated rounded-xl p-3 overflow-x-auto no-scrollbar">
+                <pre className="text-[11px] font-mono text-zinc-400 surface-elevated rounded-xl p-3 whitespace-pre-wrap break-all">
                   {cliCmd}
                 </pre>
               </div>
