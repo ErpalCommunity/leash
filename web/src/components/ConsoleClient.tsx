@@ -256,7 +256,7 @@ export function ConsoleClient() {
     : "";
 
   return (
-    <div className="min-h-screen flex flex-col relative obsidian-canvas">
+    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden flex flex-col relative obsidian-canvas">
       <AtmosphereCanvas />
       <Navbar />
 
@@ -458,7 +458,7 @@ export function ConsoleClient() {
         {/* 2-Column Master-Detail Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT COLUMN */}
-          <div className="lg:col-span-5 space-y-5">
+          <div className="lg:col-span-5 min-w-0 space-y-5">
             {/* Active Policy Card */}
             <div className="surface-card rounded-3xl p-6 space-y-5">
               <div className="flex items-start justify-between gap-3">
@@ -714,7 +714,7 @@ export function ConsoleClient() {
           </div>
 
           {/* RIGHT COLUMN: Proof Verifier + Forensic Expandable Audit Log */}
-          <div className="lg:col-span-7 space-y-5">
+          <div className="lg:col-span-7 min-w-0 space-y-5">
             {/* Independent Proof Verifier */}
             <div className="surface-card rounded-3xl p-6 space-y-3.5">
               <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">

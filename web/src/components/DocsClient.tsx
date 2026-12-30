@@ -41,7 +41,7 @@ const SECTIONS = [
 
 export function DocsClient() {
   return (
-    <div className="min-h-screen flex flex-col relative obsidian-canvas">
+    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden flex flex-col relative obsidian-canvas">
       <AtmosphereCanvas />
       <Navbar />
 

@@ -172,7 +172,7 @@ export function GuardrailSimulator() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* LEFT: Interactive Policy Sliders + Incoming x402 Presets */}
-        <div className="lg:col-span-5 surface-card rounded-3xl p-6 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 min-w-0 surface-card rounded-3xl p-6 flex flex-col justify-between gap-6">
           <div className="space-y-5">
             <div className="flex items-center justify-between">
               <span className="text-[12px] font-mono uppercase tracking-wider text-zinc-400">
@@ -299,7 +299,7 @@ export function GuardrailSimulator() {
         </div>
 
         {/* RIGHT: Live 60fps Packet Pipeline + SDK Code Showcase */}
-        <div className="lg:col-span-7 flex flex-col gap-6">
+        <div className="lg:col-span-7 min-w-0 flex flex-col gap-6">
           {/* Animated Packet Verdict Stage */}
           <div className="surface-card rounded-3xl p-6 sm:p-7 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
