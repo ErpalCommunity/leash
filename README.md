@@ -2,11 +2,11 @@
 
 **Hard on-chain spending limits for AI agents paying `HTTP 402` (`x402`) APIs on Stellar.**
 
-[![CI](https://github.com/ErpalCommunity/leash/actions/workflows/ci.yml/badge.svg)](https://github.com/ErpalCommunity/leash/actions/workflows/ci.yml)
-[![Autonomous Agent](https://github.com/ErpalCommunity/leash/actions/workflows/autonomous-agent.yml/badge.svg)](https://github.com/ErpalCommunity/leash/actions/workflows/autonomous-agent.yml)
 [![Live App](https://img.shields.io/badge/Live_App-leash--stellar.vercel.app-10b981?style=flat-square)](https://leash-stellar.vercel.app)
 [![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet_(Protocol_30)-09090b?style=flat-square)](https://stellar.expert/explorer/testnet/contract/CBAO5DS6RC7GCT5BMU5NJKHGGUWT5JRQART7XW5KMFA7ZPYQ2DYOXL6S)
+[![Soroban SDK](https://img.shields.io/badge/soroban--sdk-30.1.0-f4f4f5?style=flat-square)](contracts/leash-vault/Cargo.toml)
 [![Tests](https://img.shields.io/badge/cargo_test-8%2F8_passing_(0_warnings)-10b981?style=flat-square)](contracts/leash-vault/src/test.rs)
+[![TypeScript SDK](https://img.shields.io/badge/SDK-%40leash--protocol%2Fx402--stellar-34d399?style=flat-square)](packages/leash-sdk)
 [![License: MIT](https://img.shields.io/badge/License-MIT-71717a?style=flat-square)](LICENSE)
 
 Give your autonomous AI agent a bounded budget on Stellar (per-call cap, self-resetting 24-hour budget, merchant allowlist, SHA-256 replay protection, and a 1-click kill switch). Your agent settles `HTTP 402` (`x402`) APIs automatically, while a Soroban smart contract blocks every overcharge, prompt-injected destination, or replay attack on-chain.
@@ -82,7 +82,7 @@ Everything below is live and verifiable on **Stellar Testnet** (`Test SDF Networ
 | **Blocked Overcharge (`25 XLM`)** | [`cd9fa596...436b921`](https://stellar.expert/explorer/testnet/tx/cd9fa5965eaecedcab6545f3f8dc0ff6b950618d795faf43d503eb059436b921) | `PerTxCapExceeded` (0 XLM sent) |
 | **Blocked Prompt Injection (`0.50 XLM`)** | [`59463c55...7ba62d5`](https://stellar.expert/explorer/testnet/tx/59463c55dcd6cedc7516b7991a3a784742da7d49a79382d67873c42457ba62d5) | `MerchantNotApproved` (0 XLM sent) |
 
-An hourly GitHub Actions workflow (`.github/workflows/autonomous-agent.yml`) continuously triggers real Testnet x402 calls so the on-chain audit ledger keeps growing live.
+A scheduled Vercel Cron job (`web/vercel.json` -> `/api/cron/agent`) continuously triggers real Testnet x402 calls so the on-chain audit ledger keeps growing live.
 
 ---
 
@@ -129,9 +129,6 @@ See [AGENTS.md](AGENTS.md) for a concise machine-readable verification runbook.
 ## Repository Structure
 
 ```text
-.github/workflows/
-  ci.yml                  # Automated Rust cargo test + TypeScript SDK & Next.js build CI
-  autonomous-agent.yml    # Scheduled hourly autonomous agent hitting live Testnet x402 API
 contracts/leash-vault/
   Cargo.toml              # Soroban SDK 30.1.0 contract crate
   src/lib.rs              # LeashVault contract (13 exported functions, 0 warnings)

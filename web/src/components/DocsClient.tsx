@@ -144,7 +144,7 @@ export function DocsClient() {
                 03 · Soroban Contract ABI
               </div>
               <h2 className="font-display text-2xl font-semibold text-zinc-50">
-                13 Exported Functions (`soroban-sdk 30.1.0`)
+                13 Exported Functions (soroban-sdk 30.1.0)
               </h2>
               <CodeSnippet
                 code={`// Owner Vault Lifecycle
@@ -173,7 +173,7 @@ get_stats() -> VaultStats`}
                 04 · TypeScript SDK (`packages/leash-sdk`)
               </div>
               <h2 className="font-display text-2xl font-semibold text-zinc-50">
-                Wrap `fetch()` in 5 Lines
+                Wrap fetch() in 5 Lines
               </h2>
               <CodeSnippet
                 code={`import { createLeashFetch, preflightPolicyCheck } from "@leash-protocol/x402-stellar";
@@ -195,7 +195,7 @@ const quote = await response.json();`}
                 05 · Invariants &amp; Error Codes
               </div>
               <h2 className="font-display text-2xl font-semibold text-zinc-50">
-                Deterministic `LeashError` Reference
+                Deterministic LeashError Reference
               </h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-[13px]">

@@ -17,28 +17,41 @@ export async function GET() {
     return NextResponse.json({ ok: false, error: "Agent secret not set" }, { status: 500 });
   }
 
-  // Alternate between a normal approved x402 quote call and an occasional blocked rogue test
-  const hour = new Date().getUTCHours();
-  const isRogueTest = hour % 12 === 0;
-
-  const endpoint = isRogueTest
-    ? "/api/x402/rogue-upsell?mode=overcap"
-    : "/api/x402/market-quote";
-  const amountStroops = isRogueTest ? 250_000_000n : 2_500_000n;
-  const merchant = isRogueTest ? APPROVED_MERCHANT_ADDRESS : APPROVED_MERCHANT_ADDRESS;
-  const requestHash = createRequestHash(`cron:${Date.now()}:${endpoint}`);
-
   try {
-    const res = await submitAuditedX402Payment({
+    // 1. Authorized x402 quote call (0.25 XLM -> APPROVED)
+    const okEndpoint = "/api/x402/market-quote";
+    const okRes = await submitAuditedX402Payment({
       agentSecret,
       policyId: DEMO_POLICY_ID,
-      merchant: merchant || ROGUE_MERCHANT_ADDRESS,
-      amountStroops,
-      requestHashHex: requestHash,
-      endpoint,
+      merchant: APPROVED_MERCHANT_ADDRESS,
+      amountStroops: 2_500_000n,
+      requestHashHex: createRequestHash(`cron-ok:${Date.now()}:${Math.random()}`),
+      endpoint: okEndpoint,
     });
-    rememberTxHash(res.record.id, res.txHash, isRogueTest ? "cron-rogue" : "cron-quote");
-    return NextResponse.json({ ok: true, txHash: res.txHash, ledger: res.ledger, record: res.record });
+    rememberTxHash(okRes.record.id, okRes.txHash, "cron-quote");
+
+    // 2. Simulated rogue attack (alternates between overcap and prompt-injected wallet -> HARD STOP)
+    const useRogueMerchant = new Date().getUTCDate() % 2 === 0;
+    const atkEndpoint = useRogueMerchant
+      ? "/api/x402/rogue-upsell?mode=unapproved"
+      : "/api/x402/rogue-upsell?mode=overcap";
+    const atkRes = await submitAuditedX402Payment({
+      agentSecret,
+      policyId: DEMO_POLICY_ID,
+      merchant: useRogueMerchant ? ROGUE_MERCHANT_ADDRESS : APPROVED_MERCHANT_ADDRESS,
+      amountStroops: useRogueMerchant ? 5_000_000n : 250_000_000n,
+      requestHashHex: createRequestHash(`cron-atk:${Date.now()}:${Math.random()}`),
+      endpoint: atkEndpoint,
+    });
+    rememberTxHash(atkRes.record.id, atkRes.txHash, "cron-rogue");
+
+    return NextResponse.json({
+      ok: true,
+      runs: [
+        { txHash: okRes.txHash, ledger: okRes.ledger, approved: okRes.record.approved },
+        { txHash: atkRes.txHash, ledger: atkRes.ledger, approved: atkRes.record.approved },
+      ],
+    });
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : "Cron run failed" },

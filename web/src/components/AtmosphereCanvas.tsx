@@ -98,18 +98,16 @@ export function AtmosphereCanvas() {
   }, []);
 
   return (
-    <>
+    <div className="pointer-events-none fixed inset-0 overflow-hidden z-10" aria-hidden="true">
       <canvas
         ref={sparkRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-10 w-full h-full mix-blend-screen opacity-70"
+        className="w-full h-full mix-blend-screen opacity-70"
       />
       <canvas
         ref={grainRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed -inset-1/2 z-[60] w-[200%] h-[200%] opacity-[0.07] mix-blend-overlay film-grain"
+        className="absolute -inset-1/2 w-[200%] h-[200%] opacity-[0.07] mix-blend-overlay film-grain"
         style={{ imageRendering: "pixelated" }}
       />
-    </>
+    </div>
   );
 }
