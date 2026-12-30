@@ -307,3 +307,94 @@ fn test_withdraw_and_session_expiry() {
     );
     assert_eq!(exp, Err(Ok(LeashError::SessionExpired)));
 }
+
+#[test]
+fn test_dynamic_merchant_allowlist_and_limits() {
+    let (env, client, owner, agent, merchant_ok, merchant_rogue, token_addr, _) = setup();
+    let mut merchants = Vec::new(&env);
+    merchants.push_back(merchant_ok.clone());
+
+    let policy_id = client.create_policy(
+        &owner,
+        &agent,
+        &token_addr,
+        &String::from_str(&env, "Dynamic Rules"),
+        &100_000_000,
+        &10_000_000,
+        &30_000_000,
+        &merchants,
+        &0,
+    );
+
+    // Initially merchant_rogue is rejected in preflight check
+    let code_before = client.check_policy(
+        &policy_id,
+        &merchant_rogue,
+        &5_000_000,
+        &req_hash(&env, 71),
+    );
+    assert_eq!(code_before, LeashError::MerchantNotApproved as u32);
+
+    // Owner allowlists merchant_rogue and raises per-tx cap to 2.5 XLM
+    client.set_merchant(&owner, &policy_id, &merchant_rogue, &true);
+    client.update_limits(&owner, &policy_id, &25_000_000, &60_000_000, &0);
+
+    let code_after = client.check_policy(
+        &policy_id,
+        &merchant_rogue,
+        &22_000_000,
+        &req_hash(&env, 71),
+    );
+    assert_eq!(code_after, 0);
+
+    // Revoke merchant_ok and confirm it is blocked
+    client.set_merchant(&owner, &policy_id, &merchant_ok, &false);
+    let revoked_code = client.check_policy(
+        &policy_id,
+        &merchant_ok,
+        &5_000_000,
+        &req_hash(&env, 72),
+    );
+    assert_eq!(revoked_code, LeashError::MerchantNotApproved as u32);
+}
+
+#[test]
+fn test_fund_topup_and_insufficient_balance() {
+    let (env, client, owner, agent, merchant_ok, _, token_addr, _) = setup();
+    let mut merchants = Vec::new(&env);
+    merchants.push_back(merchant_ok.clone());
+
+    let policy_id = client.create_policy(
+        &owner,
+        &agent,
+        &token_addr,
+        &String::from_str(&env, "Topup Vault"),
+        &5_000_000, // 0.5 XLM initial deposit
+        &20_000_000,
+        &50_000_000,
+        &merchants,
+        &0,
+    );
+
+    // 1.0 XLM charge exceeds 0.5 XLM vault balance
+    let low_code = client.check_policy(
+        &policy_id,
+        &merchant_ok,
+        &10_000_000,
+        &req_hash(&env, 88),
+    );
+    assert_eq!(low_code, LeashError::InsufficientBalance as u32);
+
+    // Top up +2.0 XLM -> payment now succeeds
+    let new_bal = client.fund_policy(&owner, &policy_id, &20_000_000);
+    assert_eq!(new_bal, 25_000_000);
+
+    let paid = client.pay_x402(
+        &policy_id,
+        &merchant_ok,
+        &10_000_000,
+        &req_hash(&env, 88),
+        &String::from_str(&env, "/api/x402/risk-score"),
+    );
+    assert!(paid.approved);
+}

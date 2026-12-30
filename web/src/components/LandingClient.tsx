@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -14,6 +14,7 @@ import {
 import { Navbar } from "./Navbar";
 import { AtmosphereCanvas } from "./AtmosphereCanvas";
 import { LeashLogo } from "./LeashLogo";
+import { GuardrailSimulator } from "./GuardrailSimulator";
 import {
   IconAtomicSettle,
   IconAuditLedger,
@@ -35,64 +36,8 @@ interface StatePayload {
   stats?: VaultStatsView;
   policy?: PolicyView | null;
   audits?: AuditRecordView[];
+  fetchedAt?: string;
 }
-
-const THESIS_TOKENS: Array<{ text: string; accent?: boolean }> = [
-  { text: "Autonomous" },
-  { text: "agents" },
-  { text: "will" },
-  { text: "pay" },
-  { text: "for" },
-  { text: "every" },
-  { text: "API" },
-  { text: "they" },
-  { text: "call." },
-  { text: "Without" },
-  { text: "a" },
-  { text: "firewall," },
-  { text: "one", accent: true },
-  { text: "rogue", accent: true },
-  { text: "prompt", accent: true },
-  { text: "drains" },
-  { text: "your" },
-  { text: "wallet." },
-  { text: "Leash" },
-  { text: "enforces" },
-  { text: "hard", accent: true },
-  { text: "limits", accent: true },
-  { text: "on-chain.", accent: true },
-];
-
-const STAGES = [
-  {
-    num: "01",
-    tag: "HTTP 402 CHALLENGE",
-    title: "Agent hits a metered x402 endpoint.",
-    body: "When an AI agent calls a paid data or inference API, the server responds with HTTP 402 Payment Required, returning the merchant address, exact stroops price, and a unique SHA-256 request hash.",
-    badge: "402 · X-PAYMENT-REQUIRED",
-  },
-  {
-    num: "02",
-    tag: "SOROBAN POLICY FIREWALL",
-    title: "Five on-chain rules checked before a stroop moves.",
-    body: "The delegated agent key invokes LeashVault on Stellar Protocol 30. Soroban verifies the per-call cap, rolling 24-hour budget, merchant allowlist, SHA-256 replay lock, and owner kill switch.",
-    badge: "5 INVARIANTS IN RUST",
-  },
-  {
-    num: "03",
-    tag: "ATOMIC SETTLE OR ZERO-SPEND BLOCK",
-    title: "Valid calls settle. Rogue charges hit a wall.",
-    body: "Compliant requests settle via Stellar Asset Contract in one ledger and unlock HTTP 200 OK. Overcharges or prompt-injected wallets transfer 0 XLM and log an immutable blocked receipt on-chain.",
-    badge: "0.00 XLM LEAKED",
-  },
-  {
-    num: "04",
-    tag: "1-CLICK KILL SWITCH & VERIFIABLE AUDIT",
-    title: "Freeze at any moment. Verify every tx.",
-    body: "Vault owners can freeze spending or withdraw unspent XLM anytime. Every approved payment and blocked attack carries a ledger number and Stellar Expert transaction hash.",
-    badge: "PUBLIC ON-CHAIN PROOF",
-  },
-];
 
 const MARQUEE_ITEMS = [
   "HTTP 402 AGENT PAYMENTS",
@@ -101,212 +46,15 @@ const MARQUEE_ITEMS = [
   "MERCHANT ALLOWLIST",
   "SHA-256 REPLAY GUARD",
   "1-CLICK KILL SWITCH",
-  "LIVE ON STELLAR TESTNET",
+  "TYPESCRIPT FETCH SDK",
+  "8/8 RUST TESTS PASSING",
 ];
-
-function StageSchematic({ active }: { active: number }) {
-  return (
-    <div className="surface-card rounded-3xl p-6 sm:p-8 h-full min-h-[340px] flex flex-col justify-between relative overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-700"
-        style={{
-          background:
-            active === 2
-              ? "radial-gradient(60% 60% at 50% 40%, rgba(244,63,94,0.10), transparent 70%)"
-              : "radial-gradient(60% 60% at 50% 40%, rgba(52,211,153,0.10), transparent 70%)",
-        }}
-      />
-
-      <div className="relative z-10 flex items-center justify-between text-[11px] font-mono text-zinc-500">
-        <span>LEASHVAULT · STEP {STAGES[active].num}</span>
-        <span className="text-emerald-400">{STAGES[active].badge}</span>
-      </div>
-
-      <div className="relative z-10 my-auto py-6">
-        <AnimatePresence mode="wait">
-          {active === 0 && (
-            <motion.div
-              key="st0"
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.98 }}
-              transition={{ duration: 0.4 }}
-              className="space-y-3 font-mono text-[12px]"
-            >
-              <div className="surface-elevated rounded-2xl p-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-zinc-300">GET /api/x402/market-quote</span>
-                  <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 text-[11px]">
-                    402 Payment Required
-                  </span>
-                </div>
-                <div className="text-[11px] text-zinc-400 space-y-1 pt-1">
-                  <div>scheme: <span className="text-zinc-200">soroban-leash</span></div>
-                  <div>price: <span className="text-emerald-400">2,500,000 stroops (0.25 XLM)</span></div>
-                  <div>merchant: <span className="text-zinc-300">GDI7W...SAHX</span></div>
-                  <div>hash: <span className="text-zinc-500">sha256:9f4a81c0e3...</span></div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2.5 text-[11px] text-zinc-400 px-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Agent parses challenge header and builds Soroban transaction</span>
-              </div>
-            </motion.div>
-          )}
-
-          {active === 1 && (
-            <motion.div
-              key="st1"
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.98 }}
-              transition={{ duration: 0.4 }}
-              className="space-y-2 font-mono text-[11px]"
-            >
-              {[
-                ["agent.require_auth()", "VERIFIED"],
-                ["!policy.frozen && ttl_valid", "ACTIVE"],
-                ["merchants.contains(merchant)", "ALLOWLISTED"],
-                ["amount <= per_tx_cap (2.00 XLM)", "PASS"],
-                ["window_spent + amount <= 10.00 XLM", "PASS"],
-              ].map(([rule, label], i) => (
-                <motion.div
-                  key={rule}
-                  initial={{ opacity: 0, x: -8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.06 }}
-                  className="surface-elevated rounded-xl px-3.5 py-2.5 flex items-center justify-between"
-                >
-                  <span className="text-zinc-300">{rule}</span>
-                  <span className="text-emerald-400">{label}</span>
-                </motion.div>
-              ))}
-            </motion.div>
-          )}
-
-          {active === 2 && (
-            <motion.div
-              key="st2"
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.98 }}
-              transition={{ duration: 0.4 }}
-              className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-[11px]"
-            >
-              <div className="surface-elevated rounded-2xl p-4 space-y-2">
-                <div className="text-emerald-400">APPROVED CALL</div>
-                <div className="text-xl font-semibold text-zinc-100">0.25 XLM</div>
-                <div className="text-zinc-500">Settled via XLM SAC</div>
-                <div className="text-emerald-400 pt-1">→ HTTP 200 OK</div>
-              </div>
-              <div className="surface-elevated rounded-2xl p-4 space-y-2">
-                <div className="text-rose-400">ROGUE UPSELL</div>
-                <div className="text-xl font-semibold text-rose-400 line-through">
-                  25.00 XLM
-                </div>
-                <div className="text-zinc-500">PerTxCapExceeded (#6)</div>
-                <div className="text-rose-400 pt-1">→ 0 XLM SENT</div>
-              </div>
-            </motion.div>
-          )}
-
-          {active === 3 && (
-            <motion.div
-              key="st3"
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.98 }}
-              transition={{ duration: 0.4 }}
-              className="surface-elevated rounded-2xl p-5 space-y-3 font-mono text-[11px]"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-200">ON-CHAIN AUDIT RECORD</span>
-                <span className="text-emerald-400">LEDGER #6388989</span>
-              </div>
-              <div className="grid grid-cols-2 gap-y-2 text-zinc-500 pt-1">
-                <span>Vault Balance</span>
-                <span className="text-zinc-200 text-right">49.25 XLM</span>
-                <span>Kill Switch</span>
-                <span className="text-emerald-400 text-right">OWNER READY</span>
-                <span>Verification</span>
-                <span className="text-zinc-300 text-right">stellar.expert ↗</span>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      <div className="relative z-10 flex items-center justify-between pt-3">
-        <div className="font-mono text-sm text-zinc-300">
-          {STAGES[active].num} <span className="text-zinc-600">/ 04</span>
-        </div>
-        <div className="flex items-center gap-1.5 w-32">
-          {STAGES.map((s, idx) => (
-            <div
-              key={s.num}
-              className={`h-1 rounded-full flex-1 transition-all duration-500 ${
-                idx <= active ? "bg-emerald-400" : "bg-white/10"
-              }`}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function LandingClient() {
   const [data, setData] = useState<StatePayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showIntro, setShowIntro] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [activeStage, setActiveStage] = useState(0);
-  const [litWords, setLitWords] = useState(5);
-
-  const heroRef = useRef<HTMLDivElement>(null);
-  const thesisRef = useRef<HTMLDivElement>(null);
-  const stageRefs = useRef<Array<HTMLDivElement | null>>([]);
-
-  const { scrollYProgress: heroScroll } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
-  const heroY = useTransform(heroScroll, [0, 1], [0, 64]);
-
-  const { scrollYProgress: thesisProgress } = useScroll({
-    target: thesisRef,
-    offset: ["start 82%", "end 45%"],
-  });
-
-  useEffect(() => {
-    const t = setTimeout(() => setShowIntro(false), 680);
-    return () => clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
-    return thesisProgress.on("change", (v) => {
-      setLitWords(Math.max(3, Math.round(v * THESIS_TOKENS.length)));
-    });
-  }, [thesisProgress]);
-
-  useEffect(() => {
-    const observers: IntersectionObserver[] = [];
-    stageRefs.current.forEach((el, idx) => {
-      if (!el) return;
-      const obs = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) setActiveStage(idx);
-          });
-        },
-        { rootMargin: "-35% 0px -35% 0px", threshold: 0.1 }
-      );
-      obs.observe(el);
-      observers.push(obs);
-    });
-    return () => observers.forEach((o) => o.disconnect());
-  }, []);
+  const [activeBarIdx, setActiveBarIdx] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -329,53 +77,25 @@ export function LandingClient() {
   const stats = data?.stats;
   const policy = data?.policy;
   const audits = data?.audits || [];
+  const barAudits = audits.slice(0, 18);
+  const selectedAudit = barAudits[activeBarIdx] || audits[0] || null;
+  const selectedReason = selectedAudit ? decodeRejectCode(selectedAudit.reject_code) : null;
 
   return (
     <div className="min-h-screen flex flex-col relative obsidian-canvas">
       <AtmosphereCanvas />
-
-      {/* CLEAN FAST PRELOADER */}
-      <AnimatePresence>
-        {showIntro && (
-          <motion.div
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-0 z-[100] bg-[#09090b] flex flex-col items-center justify-center gap-3.5"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.35 }}
-            >
-              <LeashLogo size={44} />
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, letterSpacing: "0.45em" }}
-              animate={{ opacity: 1, letterSpacing: "0.24em" }}
-              transition={{ duration: 0.45 }}
-              className="text-[11px] font-mono uppercase text-zinc-400"
-            >
-              LEASH
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       <Navbar />
 
       <main className="flex-1 relative z-20">
-        {/* HERO + ABOVE-THE-FOLD LIVE PROOF */}
-        <section ref={heroRef} className="mx-auto max-w-6xl px-6 pt-14 pb-20 md:pt-20 md:pb-24">
-          <motion.div
-            style={{ y: heroY }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
-          >
+        {/* SECTION 1: CONFIDENT HERO + VERDICT-FIRST LIVE TELEMETRY ISLAND */}
+        <section className="mx-auto max-w-6xl px-5 sm:px-6 pt-10 pb-16 md:pt-16 md:pb-22">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            {/* Left: Crisp 2-line Display Headline */}
             <motion.div
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.1 }}
-              className="lg:col-span-6 space-y-6"
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:col-span-6 space-y-6 pt-2"
             >
               <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full surface-pill text-[12px] text-zinc-300">
                 <img
@@ -383,29 +103,40 @@ export function LandingClient() {
                   alt="Stellar"
                   className="w-3.5 h-3.5 rounded-full"
                 />
-                <span>Live on Stellar Testnet</span>
+                <span>Stellar Soroban · Protocol 30</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-zinc-500">x402 + Soroban</span>
+                <span className="font-mono text-[11px] text-emerald-400">x402 Live</span>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-semibold tracking-[-0.035em] leading-[1.06] text-zinc-50">
-                Put an on-chain spending leash on your AI agent.
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[56px] font-bold tracking-[-0.04em] leading-[1.03]">
+                <span className="block text-zinc-50">Hard on-chain limits</span>
+                <span className="block text-emerald-400 mt-1">
+                  for AI agents on Stellar.
+                </span>
               </h1>
 
-              <p className="text-[16px] sm:text-[17px] leading-relaxed text-zinc-400 max-w-xl">
-                Give your agent a 10 XLM daily budget on Stellar. It pays{" "}
-                <span className="text-zinc-200 font-mono text-[14px]">HTTP 402</span>{" "}
-                APIs automatically, while Soroban blocks every overcharge,
-                unapproved merchant, and replay attack on-chain.
+              <p className="text-[16px] leading-relaxed text-zinc-400 max-w-xl">
+                Fund a bounded Soroban vault instead of handing an LLM your hot
+                wallet. Your agent settles{" "}
+                <span className="font-mono text-[14px] text-zinc-200">HTTP 402</span>{" "}
+                APIs automatically, while deterministic Rust rules block every
+                overcharge, rogue merchant, and replay attack.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/app"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-zinc-100 text-zinc-950 text-[14px] font-medium hover:bg-white transition-all hover:-translate-y-[1px]"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-zinc-100 text-zinc-950 text-[14px] font-medium hover:bg-white transition-transform hover:-translate-y-[1px]"
                 >
-                  <span>Try Live Agent Console</span>
+                  <span>Open Live Console</span>
                   <ArrowRight className="w-4 h-4" />
+                </Link>
+
+                <Link
+                  href="/docs"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-full surface-elevated text-[14px] text-zinc-200 hover:bg-[#1e1e26] transition-colors"
+                >
+                  <span>SDK &amp; Docs</span>
                 </Link>
 
                 {data?.contractId && (
@@ -415,9 +146,9 @@ export function LandingClient() {
                       setCopied(true);
                       setTimeout(() => setCopied(false), 1600);
                     }}
-                    className="inline-flex items-center gap-2 px-4 py-3 rounded-full surface-pill text-[13px] font-mono text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-3 rounded-full surface-pill text-[12px] font-mono text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer"
                   >
-                    <span>{shortAddr(data.contractId, 6, 5)}</span>
+                    <span>{shortAddr(data.contractId, 5, 4)}</span>
                     {copied ? (
                       <Check className="w-3.5 h-3.5 text-emerald-400" />
                     ) : (
@@ -427,127 +158,181 @@ export function LandingClient() {
                 )}
               </div>
 
-              <div className="flex items-center gap-4 pt-2 text-[12px] text-zinc-500">
-                <span>No wallet required to test live Testnet calls.</span>
+              <div className="flex flex-wrap items-center gap-4 text-[12px] text-zinc-500 pt-1">
+                <span>Zero wallet setup needed to run live Testnet calls.</span>
+                <span className="hidden sm:inline font-mono text-zinc-600">
+                  Press ⌘K to jump anywhere
+                </span>
               </div>
             </motion.div>
 
-            {/* Right: Live Soroban Proof Card */}
+            {/* Right: Verdict-First Live Soroban Telemetry + Interactive 18-Run Pulse Strip */}
             <motion.div
-              initial={{ opacity: 0, y: 22 }}
+              initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.18 }}
+              transition={{ duration: 0.38, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
               className="lg:col-span-6 surface-card rounded-3xl p-6 space-y-5"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">
-                    Live Stellar Testnet Telemetry
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+                    Verdict-First Telemetry · Policy #1
                   </div>
-                  <div className="text-[15px] font-medium text-zinc-100 mt-0.5">
+                  <div className="font-display text-[17px] font-semibold text-zinc-100 mt-0.5">
                     {policy ? policy.label : "Autonomous x402 Research Agent"}
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-[11px] font-mono">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/12 text-emerald-300 text-[11px] font-mono shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  {policy?.frozen ? "FROZEN" : "ENFORCING"}
+                  {policy?.frozen ? "VAULT FROZEN" : "ENFORCING · 0 LEAKS"}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {/* 4 Tabular KPI Islands */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="surface-elevated rounded-2xl p-3.5">
                   <div className="text-[11px] text-zinc-500">Approved x402</div>
-                  <div className="text-2xl font-semibold text-zinc-50 font-mono tabular-nums mt-1">
+                  <div className="font-display text-2xl font-bold text-zinc-50 tabular-nums mt-1">
                     {loading ? "—" : stats?.total_approved ?? 0}
                   </div>
                 </div>
                 <div className="surface-elevated rounded-2xl p-3.5">
-                  <div className="text-[11px] text-zinc-500">Blocked Rogue</div>
-                  <div className="text-2xl font-semibold text-rose-400 font-mono tabular-nums mt-1">
+                  <div className="text-[11px] text-zinc-500">Blocked Attacks</div>
+                  <div className="font-display text-2xl font-bold text-rose-400 tabular-nums mt-1">
                     {loading ? "—" : stats?.total_blocked ?? 0}
                   </div>
                 </div>
                 <div className="surface-elevated rounded-2xl p-3.5">
                   <div className="text-[11px] text-zinc-500">XLM Settled</div>
-                  <div className="text-xl font-semibold text-emerald-400 font-mono tabular-nums mt-1.5">
+                  <div className="font-display text-xl font-bold text-emerald-400 tabular-nums mt-1.5">
                     {loading ? "—" : stroopsToXlm(stats?.total_volume_stroops || "0")}
                   </div>
                 </div>
                 <div className="surface-elevated rounded-2xl p-3.5">
                   <div className="text-[11px] text-zinc-500">XLM Protected</div>
-                  <div className="text-xl font-semibold text-zinc-100 font-mono tabular-nums mt-1.5">
+                  <div className="font-display text-xl font-bold text-zinc-100 tabular-nums mt-1.5">
                     {loading ? "—" : stroopsToXlm(stats?.total_saved_stroops || "0")}
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[12px] text-zinc-500 px-1">
-                  <span>Latest on-chain receipts</span>
-                  <Link
-                    href="/app"
-                    className="text-zinc-300 hover:text-white inline-flex items-center gap-1"
-                  >
-                    Inspect all {stats?.total_audits ?? audits.length}
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
+              {/* Interactive Live On-Chain Run Bars (Click/Hover any run) */}
+              <div className="surface-elevated rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-zinc-400">
+                    RECENT ON-CHAIN RUNS ({stats?.total_audits ?? audits.length} TOTAL)
+                  </span>
+                  <span className="text-zinc-500">Hover or tap any bar</span>
                 </div>
 
-                {audits.slice(0, 4).map((a) => {
-                  const reason = decodeRejectCode(a.reject_code);
-                  return (
-                    <div
-                      key={a.id}
-                      className="surface-elevated rounded-2xl px-4 py-3 flex items-center justify-between gap-3"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        {a.approved ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        ) : (
-                          <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
-                        )}
-                        <div className="min-w-0">
-                          <div className="text-[13px] font-mono text-zinc-200 truncate">
-                            {a.endpoint}
-                          </div>
-                          <div className="text-[11px] text-zinc-500">
-                            {a.approved
-                              ? `Settled in ledger #${a.ledger}`
-                              : `Blocked: ${reason.label} · 0 XLM sent`}
-                          </div>
+                <div className="flex items-end gap-1.5 h-11 pt-1">
+                  {barAudits.length > 0
+                    ? barAudits.map((a, idx) => {
+                        const active = idx === activeBarIdx;
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onMouseEnter={() => setActiveBarIdx(idx)}
+                            onClick={() => setActiveBarIdx(idx)}
+                            aria-label={`Inspect Audit #${a.id}`}
+                            className={`flex-1 rounded-full transition-all cursor-pointer ${
+                              a.approved
+                                ? active
+                                  ? "bg-emerald-300 h-10"
+                                  : "bg-emerald-500/55 hover:bg-emerald-400 h-7"
+                                : active
+                                ? "bg-rose-400 h-10"
+                                : "bg-rose-500/60 hover:bg-rose-400 h-8"
+                            }`}
+                          />
+                        );
+                      })
+                    : Array.from({ length: 14 }).map((_, i) => (
+                        <div
+                          key={i}
+                          className="flex-1 h-6 rounded-full bg-white/5 animate-pulse"
+                        />
+                      ))}
+                </div>
+
+                {/* Selected Bar Receipt Preview */}
+                {selectedAudit && selectedReason && (
+                  <div className="surface-deep rounded-xl px-3.5 py-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {selectedAudit.approved ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                      ) : (
+                        <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-mono text-[12px] text-zinc-100 truncate">
+                          #{selectedAudit.id} · {selectedAudit.endpoint}
+                        </div>
+                        <div className="font-mono text-[11px] text-zinc-500 truncate">
+                          {selectedAudit.approved
+                            ? `Settled · Ledger #${selectedAudit.ledger} · sha256:${selectedAudit.request_hash.slice(0, 10)}`
+                            : `Blocked (${selectedReason.code}) · 0 XLM sent · Ledger #${selectedAudit.ledger}`}
                         </div>
                       </div>
+                    </div>
 
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        <span
-                          className={`text-[12px] font-mono ${
-                            a.approved ? "text-emerald-400" : "text-rose-400 line-through"
-                          }`}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`font-mono text-[12px] tabular-nums ${
+                          selectedAudit.approved
+                            ? "text-emerald-400"
+                            : "text-rose-400 line-through"
+                        }`}
+                      >
+                        {stroopsToXlm(selectedAudit.amount)} XLM
+                      </span>
+                      {selectedAudit.tx_hash ? (
+                        <a
+                          href={explorerTxUrl(selectedAudit.tx_hash)}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Verify on Stellar Expert"
+                          className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-zinc-300"
                         >
-                          {stroopsToXlm(a.amount)} XLM
-                        </span>
-                        {a.tx_hash && (
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </a>
+                      ) : (
+                        data?.contractId && (
                           <a
-                            href={explorerTxUrl(a.tx_hash)}
+                            href={explorerContractUrl(data.contractId)}
                             target="_blank"
                             rel="noreferrer"
-                            title="Verify on Stellar Expert"
-                            className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition-colors"
+                            title="Inspect Contract"
+                            className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-zinc-300"
                           >
                             <ArrowUpRight className="w-3.5 h-3.5" />
                           </a>
-                        )}
-                      </div>
+                        )
+                      )}
                     </div>
-                  );
-                })}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between text-[12px] text-zinc-500 px-1">
+                <span className="font-mono text-[11px]">
+                  Autonomous cron active · soroban-testnet.stellar.org
+                </span>
+                <Link
+                  href="/app"
+                  className="text-zinc-200 hover:text-white inline-flex items-center gap-1 font-medium"
+                >
+                  <span>Full Audit Console</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
             </motion.div>
-          </motion.div>
+          </div>
         </section>
 
-        {/* INFINITE MARQUEE RIBBON */}
-        <div className="py-4 bg-[#0d0d11]/80 overflow-hidden">
+        {/* MARQUEE STRIP */}
+        <div className="py-3.5 bg-[#0a0a0d] overflow-hidden">
           <div className="animate-marquee">
             {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
               <div
@@ -561,187 +346,269 @@ export function LandingClient() {
           </div>
         </div>
 
-        {/* WORD-BY-WORD SCROLL-SCRUBBED THESIS */}
-        <section id="thesis" ref={thesisRef} className="mx-auto max-w-6xl px-6 py-24 sm:py-32">
-          <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-emerald-400 mb-6">
-            Why Leash Exists
-          </div>
+        {/* SECTION 2: INTERACTIVE GUARDRAIL SIMULATOR + SDK TABS */}
+        <GuardrailSimulator />
 
-          <p className="text-3xl sm:text-5xl lg:text-[56px] font-semibold tracking-[-0.03em] leading-[1.12] max-w-4xl">
-            {THESIS_TOKENS.map((tok, idx) => {
-              const lit = idx < litWords;
-              return (
-                <span
-                  key={idx}
-                  className={`inline-block mr-[0.26em] transition-opacity duration-300 ${
-                    tok.accent ? "text-emerald-400" : "text-zinc-100"
-                  }`}
-                  style={{ opacity: lit ? 1 : 0.16 }}
-                >
-                  {tok.text}
-                </span>
-              );
-            })}
-          </p>
-        </section>
-
-        {/* STICKY 4-STAGE SPLIT-SCREEN WALKTHROUGH */}
-        <section id="protocol" className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            <div className="lg:col-span-6 lg:sticky lg:top-24">
-              <StageSchematic active={activeStage} />
+        {/* SECTION 3: ASYMMETRIC BENTO GRID (CORE MECHANICS & GUARANTEES) */}
+        <section id="mechanics" className="mx-auto max-w-6xl px-5 sm:px-6 py-16 sm:py-24">
+          <div className="max-w-2xl mb-12 space-y-2">
+            <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-500">
+              Enforced in Rust · Zero Off-Chain Relayers
             </div>
-
-            <div className="lg:col-span-6 space-y-20 lg:space-y-36 py-4">
-              {STAGES.map((stage, idx) => {
-                const isActive = idx === activeStage;
-                return (
-                  <div
-                    key={stage.num}
-                    ref={(el) => {
-                      stageRefs.current[idx] = el;
-                    }}
-                    onClick={() => setActiveStage(idx)}
-                    className="cursor-pointer transition-opacity duration-500 space-y-3"
-                    style={{ opacity: isActive ? 1 : 0.28 }}
-                  >
-                    <div className="text-[11px] font-mono tracking-[0.2em] uppercase text-emerald-400">
-                      {stage.num} · {stage.tag}
-                    </div>
-                    <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-100">
-                      {stage.title}
-                    </h3>
-                    <p className="text-[15px] leading-relaxed text-zinc-400">
-                      {stage.body}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* 4-COLUMN EXECUTION FLOW WITH ANIMATED LIGHT-BEAM CONDUIT */}
-        <section id="proof" className="mx-auto max-w-6xl px-6 py-20">
-          <div className="max-w-xl mb-12 space-y-2">
-            <div className="text-[11px] font-mono uppercase tracking-[0.22em] text-zinc-500">
-              Deterministic Execution Pipeline
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-50">
-              Four steps from HTTP 402 to on-chain proof.
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-zinc-50">
+              Prompt injection cannot drain a Leash vault.
             </h2>
           </div>
 
-          <div className="relative h-[2px] w-full bg-white/5 rounded-full mb-6 overflow-hidden">
-            <span className="conduit-beam" style={{ animationDelay: "0s" }} />
-            <span className="conduit-beam" style={{ animationDelay: "-1.3s" }} />
-            <span className="conduit-beam" style={{ animationDelay: "-2.6s" }} />
-          </div>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+            {/* Wide Card 1: Key Isolation & 0.00 XLM Leak */}
+            <div className="md:col-span-7 surface-card rounded-3xl p-7 sm:p-8 flex flex-col justify-between gap-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
+                    Delegated Agent Auth
+                  </div>
+                  <h3 className="font-display text-2xl font-semibold text-zinc-50">
+                    Your agent never touches treasury keys.
+                  </h3>
+                </div>
+                <IconPolicyGate className="w-7 h-7 text-emerald-400 shrink-0" />
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <p className="text-[14px] leading-relaxed text-zinc-400 max-w-lg">
+                You fund <span className="font-mono text-zinc-200">LeashVault</span>{" "}
+                once as the owner and assign a restricted session key to your agent.
+                Even if a malicious tool hijacks the prompt, Soroban rejects any
+                unapproved wallet or over-cap charge before a single stroop moves.
+              </p>
+
+              <div className="grid grid-cols-3 gap-3 pt-2">
+                <div className="surface-elevated rounded-2xl p-3.5">
+                  <div className="font-display text-2xl font-bold text-emerald-400 tabular-nums">
+                    0.00
+                  </div>
+                  <div className="text-[11px] text-zinc-500 mt-0.5">
+                    XLM leaked on attack
+                  </div>
+                </div>
+                <div className="surface-elevated rounded-2xl p-3.5">
+                  <div className="font-display text-2xl font-bold text-zinc-100 tabular-nums">
+                    11
+                  </div>
+                  <div className="text-[11px] text-zinc-500 mt-0.5">
+                    Typed LeashError codes
+                  </div>
+                </div>
+                <div className="surface-elevated rounded-2xl p-3.5">
+                  <div className="font-display text-2xl font-bold text-zinc-100 tabular-nums">
+                    8/8
+                  </div>
+                  <div className="text-[11px] text-zinc-500 mt-0.5">
+                    Soroban unit tests
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 2: Rolling 24h Window */}
+            <div className="md:col-span-5 surface-card rounded-3xl p-7 sm:p-8 flex flex-col justify-between gap-6">
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+                    Self-Resetting Window
+                  </div>
+                  <div className="font-display text-4xl font-bold text-zinc-50 tabular-nums mt-2">
+                    86,400s
+                  </div>
+                </div>
+                <IconAtomicSettle className="w-7 h-7 text-zinc-300" />
+              </div>
+              <p className="text-[14px] leading-relaxed text-zinc-400">
+                Daily budgets roll over automatically on ledger timestamps without
+                cron keepers or manual top-up transactions.
+              </p>
+              <div className="surface-elevated rounded-2xl p-3.5 font-mono text-[11px] text-zinc-300">
+                if now &gt;= window_start + 86_400 &#123; window_spent = 0 &#125;
+              </div>
+            </div>
+
+            {/* Card 3: SHA-256 Replay Protection */}
+            <div className="md:col-span-5 surface-card rounded-3xl p-7 sm:p-8 flex flex-col justify-between gap-5">
+              <div className="flex items-start justify-between">
+                <div className="space-y-1">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+                    Anti-Double-Charge
+                  </div>
+                  <h3 className="font-display text-xl font-semibold text-zinc-100">
+                    SHA-256 Replay Lock
+                  </h3>
+                </div>
+                <IconHttp402 className="w-7 h-7 text-zinc-300" />
+              </div>
+              <p className="text-[14px] leading-relaxed text-zinc-400">
+                Every HTTP 402 challenge carries a 32-byte request fingerprint stored
+                in Soroban persistent storage so a retrying agent can never pay twice
+                for the same call.
+              </p>
+            </div>
+
+            {/* Wide Card 4: Drop-in SDK + Forensic Audit */}
+            <div className="md:col-span-7 surface-card rounded-3xl p-7 sm:p-8 flex flex-col justify-between gap-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
+                    Built for Developers
+                  </div>
+                  <h3 className="font-display text-xl font-semibold text-zinc-100">
+                    5-line TypeScript SDK + Forensic On-Chain Receipts
+                  </h3>
+                </div>
+                <IconAuditLedger className="w-7 h-7 text-zinc-300 shrink-0" />
+              </div>
+              <p className="text-[14px] leading-relaxed text-zinc-400">
+                Wrap standard <span className="font-mono text-zinc-200">fetch()</span>{" "}
+                with <span className="font-mono text-zinc-200">createLeashFetch()</span>.
+                Every approved payment and every thwarted rogue charge writes an
+                immutable <span className="font-mono text-zinc-200">AuditRecord</span>{" "}
+                anyone can verify by transaction hash.
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href="/docs"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-100 text-zinc-950 text-[12px] font-medium hover:bg-white transition-colors"
+                >
+                  <span>Read SDK Documentation</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+                <Link
+                  href="/app"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full surface-elevated text-[12px] text-zinc-200 hover:bg-[#1e1e26] transition-colors"
+                >
+                  <span>Verify Any Tx Hash</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 4: PRODUCT MODULES SHOWCASE */}
+        <section className="mx-auto max-w-6xl px-5 sm:px-6 pb-20">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {[
               {
-                num: "01",
-                icon: IconHttp402,
-                title: "402 Challenge",
-                body: "API responds with X-PAYMENT-REQUIRED, exact stroops price, merchant address, and SHA-256 hash.",
+                tag: "/app",
+                title: "Live Agent Console",
+                desc: "Trigger real Stellar Testnet x402 payments, launch rogue attacks, toggle the kill switch, or deploy your own Varial/Freighter policy.",
+                href: "/app",
+                external: false,
               },
               {
-                num: "02",
-                icon: IconPolicyGate,
-                title: "Policy Gate",
-                body: "LeashVault checks per-call cap, 24h rolling spend, merchant allowlist, expiry, and kill switch.",
+                tag: "/docs",
+                title: "Protocol & SDK Docs",
+                desc: "Complete x402 handshake spec, Soroban LeashVault ABI, 11 deterministic error codes, and TypeScript SDK integration guide.",
+                href: "/docs",
+                external: false,
               },
               {
-                num: "03",
-                icon: IconAtomicSettle,
-                title: "Settle or Block",
-                body: "Approved calls settle via Stellar Asset Contract. Violations move 0 XLM and record the block.",
+                tag: "GitHub",
+                title: "Open-Source Repository",
+                desc: "Rust Soroban contract (8/8 tests, 0 warnings), @leash-protocol/x402-stellar SDK, CLI verifier, and Next.js console.",
+                href: "https://github.com/ErpalCommunity/leash",
+                external: true,
               },
-              {
-                num: "04",
-                icon: IconAuditLedger,
-                title: "Audit Receipt",
-                body: "Every outcome writes an immutable AuditRecord verifiable on Stellar Expert and via CLI.",
-              },
-            ].map((card) => (
-              <motion.div
-                key={card.num}
-                whileHover={{ y: -3 }}
-                transition={{ duration: 0.2 }}
-                className="surface-card rounded-3xl p-6 flex flex-col justify-between min-h-[220px]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[12px] text-emerald-400">
-                    {card.num}
+            ].map((mod) =>
+              mod.external ? (
+                <a
+                  key={mod.title}
+                  href={mod.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="surface-card rounded-3xl p-7 flex flex-col justify-between gap-6 hover:bg-[#131319] transition-colors group"
+                >
+                  <div className="space-y-2">
+                    <span className="font-mono text-[11px] text-emerald-400">
+                      {mod.tag} ↗
+                    </span>
+                    <h3 className="font-display text-xl font-semibold text-zinc-100 group-hover:text-white">
+                      {mod.title}
+                    </h3>
+                    <p className="text-[13px] leading-relaxed text-zinc-400">
+                      {mod.desc}
+                    </p>
+                  </div>
+                  <span className="text-[12px] font-medium text-zinc-200 inline-flex items-center gap-1.5">
+                    Inspect Repository <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
-                  <card.icon className="w-6 h-6 text-zinc-300" />
-                </div>
-                <div className="mt-10 space-y-2">
-                  <h4 className="text-[17px] font-semibold tracking-tight text-zinc-100">
-                    {card.title}
-                  </h4>
-                  <p className="text-[13px] leading-relaxed text-zinc-400">
-                    {card.body}
-                  </p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* FINAL CTA */}
-        <section className="mx-auto max-w-6xl px-6 py-20">
-          <div className="surface-card rounded-3xl p-10 sm:p-14 text-center flex flex-col items-center gap-5">
-            <LeashLogo size={40} />
-            <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-zinc-50 max-w-xl">
-              Test the spending firewall live on Stellar Testnet.
-            </h2>
-            <p className="text-[15px] text-zinc-400 max-w-md">
-              Trigger approved x402 calls, launch rogue overcharges, paste any tx
-              hash to verify, or deploy your own policy with Varial / Freighter.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <Link
-                href="/app"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-zinc-100 text-zinc-950 text-[14px] font-medium hover:bg-white transition-all hover:-translate-y-[1px]"
-              >
-                <span>Open Live Console</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <a
-                href="https://github.com/ErpalCommunity/leash"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full surface-elevated text-[14px] text-zinc-200 hover:bg-white/10 transition-colors"
-              >
-                <span>View GitHub</span>
-                <ArrowUpRight className="w-4 h-4 text-zinc-400" />
-              </a>
-            </div>
+                </a>
+              ) : (
+                <Link
+                  key={mod.title}
+                  href={mod.href}
+                  className="surface-card rounded-3xl p-7 flex flex-col justify-between gap-6 hover:bg-[#131319] transition-colors group"
+                >
+                  <div className="space-y-2">
+                    <span className="font-mono text-[11px] text-emerald-400">
+                      {mod.tag}
+                    </span>
+                    <h3 className="font-display text-xl font-semibold text-zinc-100 group-hover:text-white">
+                      {mod.title}
+                    </h3>
+                    <p className="text-[13px] leading-relaxed text-zinc-400">
+                      {mod.desc}
+                    </p>
+                  </div>
+                  <span className="text-[12px] font-medium text-zinc-200 inline-flex items-center gap-1.5">
+                    Open Module <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </Link>
+              )
+            )}
           </div>
         </section>
       </main>
 
-      <footer className="relative z-20 mx-auto max-w-6xl w-full px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-zinc-500">
-        <div className="flex items-center gap-2.5">
-          <img
-            src="/icons/stellar.svg"
-            alt="Stellar"
-            className="w-4 h-4 rounded-full opacity-80"
-          />
-          <span>Leash · Built on Stellar Soroban (Testnet) for Stellar Hacks: Full Orbit</span>
+      {/* FLOATING ISLAND FOOTER */}
+      <footer className="relative z-20 mx-auto max-w-6xl w-full px-5 sm:px-6 pb-10">
+        <div className="surface-card rounded-3xl px-6 py-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[12px] text-zinc-500">
+          <div className="flex items-center gap-3">
+            <LeashLogo size={24} />
+            <img
+              src="/icons/stellar.svg"
+              alt="Stellar"
+              className="w-4 h-4 rounded-full opacity-85"
+            />
+            <span>
+              Leash · Built on Stellar Soroban (Testnet) for Stellar Hacks: Full Orbit
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-5">
+            <Link href="/app" className="hover:text-zinc-200 transition-colors">
+              Console
+            </Link>
+            <Link href="/docs" className="hover:text-zinc-200 transition-colors">
+              Docs
+            </Link>
+            <a
+              href="https://github.com/ErpalCommunity/leash"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-zinc-200 transition-colors"
+            >
+              GitHub ↗
+            </a>
+            {data?.contractId && (
+              <a
+                href={explorerContractUrl(data.contractId)}
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono text-zinc-400 hover:text-emerald-400 transition-colors"
+              >
+                {shortAddr(data.contractId, 6, 4)} ↗
+              </a>
+            )}
+          </div>
         </div>
-        {data?.contractId && (
-          <a
-            href={explorerContractUrl(data.contractId)}
-            target="_blank"
-            rel="noreferrer"
-            className="font-mono hover:text-zinc-300 transition-colors"
-          >
-            Contract: {shortAddr(data.contractId, 8, 6)} ↗
-          </a>
-        )}
       </footer>
     </div>
   );

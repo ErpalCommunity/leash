@@ -2,8 +2,8 @@ name: Autonomous x402 Stellar Agent
 
 on:
   schedule:
-    # Runs every 2 hours to accumulate verifiable on-chain x402 payments and policy blocks on Stellar Testnet
-    - cron: "0 */2 * * *"
+    # Runs hourly to accumulate real, verifiable x402 payments and blocked rogue attacks on Stellar Testnet
+    - cron: "15 * * * *"
   workflow_dispatch:
 
 jobs:
@@ -12,5 +12,6 @@ jobs:
     steps:
       - name: Trigger autonomous x402 agent call on Stellar Testnet
         run: |
-          curl -fsS "https://leash-stellar.vercel.app/api/cron/agent" | head -c 500
-          echo ""
+          RESPONSE=$(curl -fsS --max-time 55 --retry 2 "https://leash-stellar.vercel.app/api/cron/agent")
+          echo "$RESPONSE"
+          echo "$RESPONSE" | grep -q '"ok":true'

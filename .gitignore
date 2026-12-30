@@ -3,6 +3,8 @@ node_modules/
 .next/
 .vercel/
 contracts/leash-vault/target/
+packages/leash-sdk/node_modules/
+packages/leash-sdk/dist/
 
 # Local secrets (never commit private keys)
 .env

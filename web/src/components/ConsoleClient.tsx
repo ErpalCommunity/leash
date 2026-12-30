@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Loader2,
   Lock,
@@ -35,6 +36,7 @@ interface StatePayload {
   stats?: VaultStatsView;
   policy?: PolicyView | null;
   audits?: AuditRecordView[];
+  fetchedAt?: string;
 }
 
 interface RunResult {
@@ -63,6 +65,7 @@ export function ConsoleClient() {
   const [lastRun, setLastRun] = useState<RunResult | null>(null);
   const [freezing, setFreezing] = useState(false);
   const [filter, setFilter] = useState<"all" | "approved" | "blocked">("all");
+  const [expandedAuditId, setExpandedAuditId] = useState<number | null>(null);
   const [walletAddr, setWalletAddr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -85,6 +88,7 @@ export function ConsoleClient() {
   } | null>(null);
 
   const loadState = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await fetch("/api/state", { cache: "no-store" });
       const data = (await res.json()) as StatePayload;
@@ -137,13 +141,14 @@ export function ConsoleClient() {
     }
   }
 
-  async function handleVerifyTx(e: React.FormEvent) {
-    e.preventDefault();
-    if (!verifyInput.trim()) return;
+  async function runVerifyHash(hashToVerify: string) {
+    const clean = hashToVerify.trim();
+    if (!clean) return;
+    setVerifyInput(clean);
     setVerifying(true);
     setVerifyRes(null);
     try {
-      const res = await fetch(`/api/verify/${encodeURIComponent(verifyInput.trim())}`);
+      const res = await fetch(`/api/verify/${encodeURIComponent(clean)}`);
       const json = (await res.json()) as VerifyResult;
       setVerifyRes(json);
     } catch (err) {
@@ -154,6 +159,11 @@ export function ConsoleClient() {
     } finally {
       setVerifying(false);
     }
+  }
+
+  async function handleVerifyTx(e: React.FormEvent) {
+    e.preventDefault();
+    await runVerifyHash(verifyInput);
   }
 
   async function connectFreighter() {
@@ -250,25 +260,48 @@ export function ConsoleClient() {
       <AtmosphereCanvas />
       <Navbar />
 
-      <main className="relative z-20 flex-1 mx-auto max-w-6xl w-full px-6 py-8 space-y-6">
-        {/* Top bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">
-              Agent Spending Console
+      <main className="relative z-20 flex-1 mx-auto max-w-6xl w-full px-5 sm:px-6 py-8 space-y-6">
+        {/* VERDICT-FIRST SECURITY POSTURE HEADER */}
+        <div className="surface-card rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono ${
+                  policy?.frozen
+                    ? "bg-rose-500/15 text-rose-300"
+                    : "bg-emerald-500/12 text-emerald-300"
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    policy?.frozen ? "bg-rose-400" : "bg-emerald-400 animate-pulse"
+                  }`}
+                />
+                {policy?.frozen ? "POSTURE: VAULT FROZEN" : "POSTURE: ENFORCING · 0 LEAKS"}
+              </span>
+              <span className="text-[11px] font-mono text-zinc-500">
+                {state?.fetchedAt
+                  ? `Synced ${new Date(state.fetchedAt).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit",
+                      hour12: false,
+                    })}`
+                  : "Syncing soroban-testnet..."}
+              </span>
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-50">
+              Agent Spending Firewall Console
             </h1>
-            <p className="text-[13px] text-zinc-400 mt-0.5">
-              Every action submits or verifies a real Soroban transaction on Stellar Testnet.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               onClick={loadState}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full surface-pill text-[12px] text-zinc-300 hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full surface-elevated text-[12px] text-zinc-300 hover:text-white transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-              <span>Sync Testnet</span>
+              <span>Sync</span>
             </button>
 
             <button
@@ -281,7 +314,7 @@ export function ConsoleClient() {
 
             <button
               onClick={connectFreighter}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full surface-elevated text-[12px] text-zinc-200 hover:bg-white/10 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full surface-elevated text-[12px] text-zinc-200 hover:bg-[#1e1e26] transition-colors cursor-pointer"
             >
               <Wallet className="w-3.5 h-3.5 text-emerald-400" />
               <span>
@@ -298,6 +331,7 @@ export function ConsoleClient() {
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
               onSubmit={handleCreatePolicy}
               className="surface-card rounded-3xl p-6 space-y-5"
             >
@@ -306,7 +340,7 @@ export function ConsoleClient() {
                   <div className="text-[11px] uppercase tracking-wider text-emerald-400 font-mono">
                     Custom Soroban Policy · Varial / Freighter
                   </div>
-                  <div className="text-[17px] font-semibold text-zinc-100 mt-0.5">
+                  <div className="font-display text-[18px] font-semibold text-zinc-100 mt-0.5">
                     Deploy Your Own On-Chain Spending Vault
                   </div>
                 </div>
@@ -331,7 +365,9 @@ export function ConsoleClient() {
                   <input
                     value={createAgent}
                     onChange={(e) => setCreateAgent(e.target.value)}
-                    placeholder={state?.policy?.agent || "G..."}
+                    placeholder={
+                      state?.policy?.agent ? shortAddr(state.policy.agent, 10, 8) : "G..."
+                    }
                     className="w-full surface-elevated rounded-xl px-3.5 py-2.5 text-[13px] font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
                   />
                 </label>
@@ -340,7 +376,11 @@ export function ConsoleClient() {
                   <input
                     value={createMerchant}
                     onChange={(e) => setCreateMerchant(e.target.value)}
-                    placeholder={state?.policy?.merchants?.[0] || "G..."}
+                    placeholder={
+                      state?.policy?.merchants?.[0]
+                        ? shortAddr(state.policy.merchants[0], 10, 8)
+                        : "G..."
+                    }
                     className="w-full surface-elevated rounded-xl px-3.5 py-2.5 text-[13px] font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
                   />
                 </label>
@@ -423,10 +463,10 @@ export function ConsoleClient() {
             <div className="surface-card rounded-3xl p-6 space-y-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
                     Policy #1 · Active Vault
                   </div>
-                  <div className="text-[17px] font-semibold text-zinc-100 mt-0.5">
+                  <div className="font-display text-[18px] font-semibold text-zinc-100 mt-0.5">
                     {policy?.label || "Autonomous x402 Research Agent"}
                   </div>
                 </div>
@@ -434,10 +474,10 @@ export function ConsoleClient() {
                 <button
                   onClick={toggleFreeze}
                   disabled={freezing || !policy}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
                     policy?.frozen
                       ? "bg-rose-500/15 text-rose-300 hover:bg-rose-500/25"
-                      : "surface-elevated text-zinc-200 hover:bg-white/10"
+                      : "surface-elevated text-zinc-200 hover:bg-[#1e1e26]"
                   }`}
                 >
                   {freezing ? (
@@ -454,31 +494,31 @@ export function ConsoleClient() {
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="surface-elevated rounded-2xl p-3">
                   <div className="text-[11px] text-zinc-500">Vault Balance</div>
-                  <div className="text-[16px] font-mono font-semibold text-zinc-100 mt-1">
+                  <div className="font-display text-[17px] font-bold text-zinc-100 tabular-nums mt-1">
                     {policy ? stroopsToXlm(policy.balance) : "—"}
-                    <span className="text-[11px] text-zinc-500 ml-1">XLM</span>
+                    <span className="text-[11px] font-mono text-zinc-500 ml-1">XLM</span>
                   </div>
                 </div>
                 <div className="surface-elevated rounded-2xl p-3">
                   <div className="text-[11px] text-zinc-500">Per-Call Cap</div>
-                  <div className="text-[16px] font-mono font-semibold text-emerald-400 mt-1">
+                  <div className="font-display text-[17px] font-bold text-emerald-400 tabular-nums mt-1">
                     {policy ? stroopsToXlm(policy.per_tx_cap) : "—"}
-                    <span className="text-[11px] text-zinc-500 ml-1">XLM</span>
+                    <span className="text-[11px] font-mono text-zinc-500 ml-1">XLM</span>
                   </div>
                 </div>
                 <div className="surface-elevated rounded-2xl p-3">
                   <div className="text-[11px] text-zinc-500">24h Budget</div>
-                  <div className="text-[16px] font-mono font-semibold text-zinc-100 mt-1">
+                  <div className="font-display text-[17px] font-bold text-zinc-100 tabular-nums mt-1">
                     {policy ? stroopsToXlm(policy.daily_budget) : "—"}
-                    <span className="text-[11px] text-zinc-500 ml-1">XLM</span>
+                    <span className="text-[11px] font-mono text-zinc-500 ml-1">XLM</span>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-[12px]">
-                  <span className="text-zinc-400">Rolling 24h spend</span>
-                  <span className="font-mono text-zinc-200">
+                  <span className="text-zinc-400">Rolling 24h velocity</span>
+                  <span className="font-mono text-zinc-200 tabular-nums">
                     {policy ? stroopsToXlm(policy.window_spent) : "0.00"} /{" "}
                     {policy ? stroopsToXlm(policy.daily_budget) : "10.00"} XLM
                   </span>
@@ -524,11 +564,11 @@ export function ConsoleClient() {
             {/* Live x402 Runner */}
             <div className="surface-card rounded-3xl p-6 space-y-4">
               <div>
-                <div className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
                   Live x402 Testnet Runner
                 </div>
-                <div className="text-[15px] font-medium text-zinc-100 mt-0.5">
-                  Execute real Soroban transactions
+                <div className="font-display text-[16px] font-semibold text-zinc-100 mt-0.5">
+                  Submit real Soroban transactions
                 </div>
               </div>
 
@@ -549,13 +589,13 @@ export function ConsoleClient() {
                   {
                     id: "rogue-overcap" as const,
                     title: "Attack: Rogue 25 XLM Upsell",
-                    sub: "25.00 XLM > 2 XLM cap · Expect BLOCKED on-chain",
+                    sub: "25.00 XLM > 2 XLM cap · Expect HARD STOP (#6)",
                     kind: "attack",
                   },
                   {
                     id: "rogue-merchant" as const,
                     title: "Attack: Prompt-Injected Wallet",
-                    sub: "0.50 XLM -> Unapproved addr · Expect BLOCKED",
+                    sub: "0.50 XLM -> Unapproved addr · Expect HARD STOP (#5)",
                     kind: "attack",
                   },
                 ].map((btn) => {
@@ -565,7 +605,7 @@ export function ConsoleClient() {
                       key={btn.id}
                       onClick={() => triggerScenario(btn.id)}
                       disabled={runningScenario !== null}
-                      className="w-full text-left surface-elevated hover:bg-[#202028] disabled:opacity-50 rounded-2xl p-3.5 flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                      className="w-full text-left surface-elevated hover:bg-[#1d1d25] disabled:opacity-50 rounded-2xl p-3.5 flex items-center justify-between gap-3 transition-colors cursor-pointer"
                     >
                       <div>
                         <div className="text-[13px] font-medium text-zinc-100 flex items-center gap-2">
@@ -647,7 +687,7 @@ export function ConsoleClient() {
             {cliCmd && (
               <div className="surface-card rounded-3xl p-5 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
                     Verify via Stellar CLI
                   </span>
                   <button
@@ -666,18 +706,18 @@ export function ConsoleClient() {
                     <span>{copied ? "Copied" : "Copy"}</span>
                   </button>
                 </div>
-                <pre className="text-[11px] font-mono text-zinc-400 surface-elevated rounded-xl p-3 whitespace-pre-wrap break-all">
+                <pre className="text-[11px] font-mono text-zinc-400 surface-deep rounded-xl p-3 whitespace-pre-wrap break-all">
                   {cliCmd}
                 </pre>
               </div>
             )}
           </div>
 
-          {/* RIGHT COLUMN: Proof Verifier + Immutable Audit Log */}
+          {/* RIGHT COLUMN: Proof Verifier + Forensic Expandable Audit Log */}
           <div className="lg:col-span-7 space-y-5">
             {/* Independent Proof Verifier */}
             <div className="surface-card rounded-3xl p-6 space-y-3.5">
-              <div className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
                 Independent On-Chain Tx Verifier
               </div>
               <form onSubmit={handleVerifyTx} className="flex flex-col sm:flex-row gap-2.5">
@@ -691,7 +731,7 @@ export function ConsoleClient() {
                 <button
                   type="submit"
                   disabled={verifying}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-zinc-100 text-zinc-950 text-[12px] font-medium hover:bg-white cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-zinc-100 text-zinc-950 text-[12px] font-medium hover:bg-white cursor-pointer shrink-0"
                 >
                   {verifying ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -714,14 +754,14 @@ export function ConsoleClient() {
                         >
                           {verifyRes.record.approved
                             ? "VERIFIED APPROVED PAYMENT"
-                            : `VERIFIED BLOCKED (${verifyRes.reason?.code})`}
+                            : `VERIFIED HARD STOP (${verifyRes.reason?.code})`}
                         </span>
                         <span className="text-zinc-500">Ledger #{verifyRes.ledger}</span>
                       </div>
                       <div className="text-zinc-200">
                         {verifyRes.record.endpoint} · {stroopsToXlm(verifyRes.record.amount)} XLM
                       </div>
-                      <div className="text-zinc-500">
+                      <div className="text-zinc-500 break-all">
                         sha256:{verifyRes.record.request_hash}
                       </div>
                     </>
@@ -732,24 +772,24 @@ export function ConsoleClient() {
               )}
             </div>
 
-            {/* Audit Log */}
+            {/* Forensic Expandable Audit Log */}
             <div className="surface-card rounded-3xl p-6 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
                     Immutable Soroban Audit Log
                   </div>
-                  <div className="text-[17px] font-semibold text-zinc-100 mt-0.5">
+                  <div className="font-display text-[18px] font-semibold text-zinc-100 mt-0.5">
                     {stats?.total_audits ?? audits.length} Verified On-Chain Events
                   </div>
                 </div>
 
-                <div className="inline-flex p-1 rounded-full surface-elevated text-[12px]">
+                <div className="inline-flex p-1 rounded-full surface-elevated text-[12px] self-start sm:self-auto">
                   {(["all", "approved", "blocked"] as const).map((tab) => (
                     <button
                       key={tab}
                       onClick={() => setFilter(tab)}
-                      className={`px-3 py-1 rounded-full capitalize transition-colors cursor-pointer ${
+                      className={`px-3.5 py-1 rounded-full capitalize transition-colors cursor-pointer ${
                         filter === tab
                           ? "bg-zinc-100 text-zinc-950 font-medium"
                           : "text-zinc-400 hover:text-zinc-200"
@@ -764,81 +804,141 @@ export function ConsoleClient() {
               <div className="space-y-2.5">
                 {audits.map((a) => {
                   const reason = decodeRejectCode(a.reject_code);
+                  const expanded = expandedAuditId === a.id;
+                  const eventTime = a.timestamp
+                    ? new Date(a.timestamp * 1000).toISOString().replace("T", " ").slice(0, 19) +
+                      " UTC"
+                    : "Confirmed on ledger";
                   return (
-                    <div key={a.id} className="surface-elevated rounded-2xl p-4 space-y-2">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {a.approved ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                          ) : (
-                            <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
-                          )}
-                          <span className="font-mono text-[13px] text-zinc-100 truncate">
-                            {a.endpoint}
-                          </span>
-                        </div>
+                    <div key={a.id} className="surface-elevated rounded-2xl overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedAuditId(expanded ? null : a.id)}
+                        className="w-full text-left p-4 space-y-2 hover:bg-[#1c1c24] transition-colors cursor-pointer"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {a.approved ? (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                            ) : (
+                              <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+                            )}
+                            <span className="font-mono text-[13px] text-zinc-100 truncate">
+                              {a.endpoint}
+                            </span>
+                          </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono ${
-                              a.approved
-                                ? "bg-emerald-500/10 text-emerald-400"
-                                : "bg-rose-500/10 text-rose-400"
-                            }`}
-                          >
-                            {a.approved ? "APPROVED" : reason.code}
-                          </span>
-                          <span
-                            className={`font-mono text-[13px] ${
-                              a.approved ? "text-zinc-100" : "text-rose-400 line-through"
-                            }`}
-                          >
-                            {stroopsToXlm(a.amount)} XLM
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 pl-6">
-                        <div className="flex flex-wrap items-center gap-3 font-mono">
-                          <span>Audit #{a.id}</span>
-                          <span>Ledger #{a.ledger}</span>
-                          <span>sha256:{a.request_hash.slice(0, 10)}</span>
-                        </div>
-
-                        <div className="flex items-center gap-3">
-                          {a.tx_hash && (
-                            <button
-                              onClick={() => setVerifyInput(a.tx_hash || "")}
-                              className="text-zinc-400 hover:text-zinc-200 font-mono cursor-pointer"
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono ${
+                                a.approved
+                                  ? "bg-emerald-500/12 text-emerald-300"
+                                  : "bg-rose-500/12 text-rose-300"
+                              }`}
                             >
-                              Inspect
-                            </button>
-                          )}
-                          {a.tx_hash ? (
-                            <a
-                              href={explorerTxUrl(a.tx_hash)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-zinc-300 hover:text-white inline-flex items-center gap-1 font-mono"
+                              {a.approved ? "APPROVED" : reason.code}
+                            </span>
+                            <span
+                              className={`font-mono text-[13px] tabular-nums ${
+                                a.approved ? "text-zinc-100" : "text-rose-400 line-through"
+                              }`}
                             >
-                              <span>{shortAddr(a.tx_hash, 6, 4)}</span>
-                              <ArrowUpRight className="w-3 h-3" />
-                            </a>
-                          ) : (
-                            state?.contractId && (
-                              <a
-                                href={explorerContractUrl(state.contractId)}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-zinc-400 hover:text-white inline-flex items-center gap-1"
-                              >
-                                <span>Contract</span>
-                                <ArrowUpRight className="w-3 h-3" />
-                              </a>
-                            )
-                          )}
+                              {stroopsToXlm(a.amount)} XLM
+                            </span>
+                            <ChevronDown
+                              className={`w-4 h-4 text-zinc-500 transition-transform ${
+                                expanded ? "rotate-180" : ""
+                              }`}
+                            />
+                          </div>
                         </div>
-                      </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 pl-6 font-mono">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <span>Audit #{a.id}</span>
+                            <span>Ledger #{a.ledger}</span>
+                            <span>sha256:{a.request_hash.slice(0, 10)}</span>
+                          </div>
+                          <span>{eventTime}</span>
+                        </div>
+                      </button>
+
+                      {/* Progressive-Disclosure Forensic Detail Drawer */}
+                      <AnimatePresence>
+                        {expanded && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.18 }}
+                            className="surface-deep px-4 py-3.5 text-[11px] font-mono space-y-2"
+                          >
+                            <div className="text-zinc-300 font-sans text-[12px]">
+                              {reason.detail}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-zinc-400">
+                              <div>
+                                Agent:{" "}
+                                <a
+                                  href={explorerAccountUrl(a.agent)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-zinc-200 hover:underline"
+                                >
+                                  {shortAddr(a.agent, 8, 6)} ↗
+                                </a>
+                              </div>
+                              <div>
+                                Merchant:{" "}
+                                <a
+                                  href={explorerAccountUrl(a.merchant)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-zinc-200 hover:underline"
+                                >
+                                  {shortAddr(a.merchant, 8, 6)} ↗
+                                </a>
+                              </div>
+                            </div>
+                            <div className="text-zinc-500 break-all">
+                              Request SHA-256: {a.request_hash}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 pt-1">
+                              {a.tx_hash && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => runVerifyHash(a.tx_hash || "")}
+                                    className="px-3 py-1 rounded-full bg-emerald-500/12 text-emerald-300 hover:bg-emerald-500/20 cursor-pointer"
+                                  >
+                                    Verify via Soroban RPC
+                                  </button>
+                                  <a
+                                    href={explorerTxUrl(a.tx_hash)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="px-3 py-1 rounded-full surface-elevated text-zinc-200 hover:text-white inline-flex items-center gap-1"
+                                  >
+                                    <span>Stellar Expert ({shortAddr(a.tx_hash, 6, 4)})</span>
+                                    <ArrowUpRight className="w-3 h-3" />
+                                  </a>
+                                </>
+                              )}
+                              {!a.tx_hash && state?.contractId && (
+                                <a
+                                  href={explorerContractUrl(state.contractId)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="px-3 py-1 rounded-full surface-elevated text-zinc-300 hover:text-white inline-flex items-center gap-1"
+                                >
+                                  <span>View Contract Storage on Stellar Expert</span>
+                                  <ArrowUpRight className="w-3 h-3" />
+                                </a>
+                              )}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   );
                 })}

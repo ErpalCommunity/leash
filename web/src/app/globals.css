@@ -2,29 +2,96 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  --bg-obsidian: #09090b;
-  --surface-1: #121216;
-  --surface-2: #18181e;
-  --surface-3: #202028;
+  --bg-canvas: #050506;
+  --surface-1: #0d0d10;
+  --surface-2: #141419;
+  --surface-3: #1c1c23;
   --ink-primary: #f4f4f5;
   --ink-secondary: #a1a1aa;
   --ink-muted: #71717a;
 }
 
-html {
-  background: var(--bg-obsidian);
+html,
+body {
+  background: var(--bg-canvas);
   color: var(--ink-primary);
   color-scheme: dark;
+  overflow-x: clip;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Remove ugly native white browser number spinners */
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Pure neutral obsidian canvas with subtle top focal light — zero purple/blue AI gradients */
+.obsidian-canvas {
+  background:
+    radial-gradient(60% 38% at 50% -6%, rgba(255, 255, 255, 0.05) 0%, rgba(5, 5, 6, 0) 72%),
+    radial-gradient(35% 28% at 82% 14%, rgba(52, 211, 153, 0.045) 0%, rgba(5, 5, 6, 0) 68%),
+    #050506;
+}
+
+/* Borderless stepped surface islands (separated by luminance + soft ambient shadow, zero 1px outlines) */
+.surface-card {
+  background: #0e0e12;
+  box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.88);
+}
+
+.surface-elevated {
+  background: #15151b;
+  box-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.72);
+}
+
+.surface-deep {
+  background: #09090c;
+}
+
+.surface-pill {
+  background: #141419;
+}
+
+/* Custom sleek range slider for Policy Guardrail Simulator */
+input[type="range"].leash-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #1c1c23;
+  outline: none;
+}
+input[type="range"].leash-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #f4f4f5;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+  transition: transform 0.15s ease;
+}
+input[type="range"].leash-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+input[type="range"].leash-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 999px;
+  background: #f4f4f5;
+  cursor: pointer;
+}
+
+/* Remove native white browser number spinners */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
@@ -35,37 +102,25 @@ input[type="number"] {
   appearance: textfield;
 }
 
-body {
-  background: var(--bg-obsidian);
-  color: var(--ink-primary);
-  overflow-x: hidden;
+/* Animated packet pulse along pipeline */
+@keyframes packet-travel {
+  0% {
+    transform: translateX(0%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(360%);
+    opacity: 0;
+  }
 }
-
-.obsidian-canvas {
-  background:
-    radial-gradient(65% 45% at 50% -5%, rgba(255, 255, 255, 0.055) 0%, rgba(9, 9, 11, 0) 70%),
-    radial-gradient(40% 35% at 85% 18%, rgba(16, 185, 129, 0.05) 0%, rgba(9, 9, 11, 0) 65%),
-    #09090b;
-}
-
-/* Borderless elevated cards (Apple x Linear) */
-.surface-card {
-  background: #121216;
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.05),
-    0 24px 54px -26px rgba(0, 0, 0, 0.8);
-}
-
-.surface-elevated {
-  background: #18181e;
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.055),
-    0 16px 40px -20px rgba(0, 0, 0, 0.75);
-}
-
-.surface-pill {
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+.animate-packet {
+  animation: packet-travel 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 /* Infinite marquee */
@@ -81,60 +136,6 @@ body {
   display: flex;
   width: max-content;
   animation: marquee-scroll 34s linear infinite;
-}
-
-/* Flowing data-pulse beam */
-@keyframes conduit-run {
-  0% {
-    transform: translateX(-160px);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  88% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(calc(100vw + 160px));
-    opacity: 0;
-  }
-}
-.conduit-beam {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 160px;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #34d399, #f4f4f5, transparent);
-  animation: conduit-run 3.8s linear infinite;
-}
-
-/* Vertical scroll cue */
-@keyframes scroll-cue {
-  0% {
-    transform: scaleY(0);
-    transform-origin: top;
-    opacity: 0;
-  }
-  35% {
-    transform: scaleY(1);
-    transform-origin: top;
-    opacity: 1;
-  }
-  70% {
-    transform: scaleY(1);
-    transform-origin: bottom;
-    opacity: 1;
-  }
-  100% {
-    transform: scaleY(0);
-    transform-origin: bottom;
-    opacity: 0;
-  }
-}
-.animate-scroll-cue {
-  animation: scroll-cue 2s cubic-bezier(0.25, 0.7, 0.25, 1) infinite;
 }
 
 /* Subtle film grain */
@@ -159,8 +160,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee,
-  .conduit-beam,
-  .animate-scroll-cue,
+  .animate-packet,
   .film-grain {
     animation: none !important;
   }

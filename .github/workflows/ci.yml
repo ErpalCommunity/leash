@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  soroban-contract:
+    name: Soroban Contract Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: contracts/leash-vault
+      - name: Run cargo test
+        working-directory: contracts/leash-vault
+        run: cargo test --locked
+
+  web-and-sdk:
+    name: TypeScript SDK & Web Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Typecheck Leash x402 SDK
+        working-directory: packages/leash-sdk
+        run: |
+          npm install
+          npm run build
+      - name: Install & Build Web Console
+        working-directory: web
+        run: |
+          cp .env.example .env.local
+          npm ci
+          npm run build
